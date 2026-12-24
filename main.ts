@@ -1,47 +1,44 @@
-// One plain-text line, under 180 characters: upgrade one egg with one trick.
-// Chili crisp does three jobs at once: frying fat, heat, and crunch on top.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+// One egg, seriously upgraded: fry it in chili crisp so the spoonful
+// of crunchy oil becomes the sauce, the seasoning, and the texture.
+import { mkdirSync as ensureFolder, readFileSync as readBack, writeFileSync as saveText } from "node:fs";
+import { join as joinPath } from "node:path";
 
-const LINE =
+const breakfastLine =
   "Fry one egg in a spoonful of chili crisp and spoon the crunchy, spicy oil over the runny yolk: one pan, two minutes, instant restaurant breakfast.";
-const MAX_CHARS = 179; // brief says under 180 characters
+const characterBudget = 179; // the brief caps the line at under 180 characters
 
-function fail(message: string): never {
-  throw new Error(message);
+function reject(reason: string): never {
+  throw new Error(`entry rejected: ${reason}`);
 }
 
-function validate(line: string): void {
-  if (line.length === 0) fail("line is empty");
-  if (line.length > MAX_CHARS) fail(`line exceeds ${MAX_CHARS} characters`);
-  if (line !== line.trim()) fail("line has leading or trailing whitespace");
-  if (/[\r\n]/.test(line)) fail("line must be a single line");
-  if (!/^[\x20-\x7e]+$/.test(line)) fail("line must be plain ASCII");
-  if (/https?:|www\.|#/.test(line)) fail("no URLs or hashtags allowed");
-  if (!/\bone egg\b/.test(line)) fail("must start from one egg");
-  if (!line.includes("chili crisp")) fail("must name the one smart addition");
-  if (!line.includes("runny yolk")) fail("must keep the yolk runny");
-  // Beats in order: the egg, the addition, the payoff.
-  const beats = ["one egg", "chili crisp", "runny yolk", "restaurant breakfast"];
-  let cursor = -1;
-  for (const beat of beats) {
-    const at = line.indexOf(beat);
-    if (at === -1) fail(`missing required beat: ${beat}`);
-    if (at <= cursor) fail(`beat out of order: ${beat}`);
-    cursor = at;
+function inspect(candidate: string): void {
+  const problems: string[] = [];
+  if (candidate.length > characterBudget) problems.push(`over the ${characterBudget}-character budget`);
+  if (candidate.trim() !== candidate) problems.push("stray outer whitespace");
+  if (candidate.includes("\n") || candidate.includes("\r")) problems.push("more than one line");
+  if ([...candidate].some((ch) => ch.charCodeAt(0) < 32 || ch.charCodeAt(0) > 126)) {
+    problems.push("non-printable or non-ASCII character");
   }
-}
-
-function main(): void {
-  validate(LINE);
-  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "./out";
-  mkdirSync(outDir, { recursive: true });
-  const target = join(outDir, "entry.txt");
-  writeFileSync(target, LINE + "\n", "utf8");
-  if (readFileSync(target, "utf8") !== LINE + "\n") {
-    fail("entry.txt does not match the line");
+  if (candidate.includes("http") || candidate.includes("#")) problems.push("URL or hashtag present");
+  const requiredFragments = ["Fry one egg", "spoonful of chili crisp", "crunchy, spicy oil", "runny yolk", "one pan", "two minutes", "restaurant breakfast"];
+  let searchFrom = 0;
+  for (const fragment of requiredFragments) {
+    const foundAt = candidate.indexOf(fragment, searchFrom);
+    if (foundAt < 0) problems.push(`fragment missing or misordered: ${fragment}`);
+    else searchFrom = foundAt + fragment.length;
   }
-  console.log(LINE);
+  if (problems.length > 0) reject(problems.join("; "));
 }
 
-main();
+function publish(): void {
+  inspect(breakfastLine);
+  const destinationFolder = process.env.MAKEFUN_OUTPUT_DIR ?? "./out";
+  ensureFolder(destinationFolder, { recursive: true });
+  const destinationFile = joinPath(destinationFolder, "entry.txt");
+  saveText(destinationFile, breakfastLine + "\n", "utf8");
+  const roundTrip = readBack(destinationFile, "utf8");
+  if (roundTrip !== breakfastLine + "\n") reject("saved entry differs from the breakfast line");
+  process.stdout.write(breakfastLine + "\n");
+}
+
+publish();
