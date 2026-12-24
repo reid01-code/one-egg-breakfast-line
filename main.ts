@@ -1,4 +1,5 @@
 // One plain-text line, under 180 characters: upgrade one egg with one trick.
+// Chili crisp does three jobs at once: frying fat, heat, and crunch on top.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -19,6 +20,7 @@ function validate(line: string): void {
   if (/https?:|www\.|#/.test(line)) fail("no URLs or hashtags allowed");
   if (!/\bone egg\b/.test(line)) fail("must start from one egg");
   if (!line.includes("chili crisp")) fail("must name the one smart addition");
+  if (!line.includes("runny yolk")) fail("must keep the yolk runny");
   // Beats in order: the egg, the addition, the payoff.
   const beats = ["one egg", "chili crisp", "runny yolk", "restaurant breakfast"];
   let cursor = -1;
